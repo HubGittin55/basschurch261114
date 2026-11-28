@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>disco</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0a0c18; overflow: hidden; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #start {
+      position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center;
+      padding-bottom: 8vh; cursor: pointer;
+      font: 300 14px/1 system-ui, sans-serif; letter-spacing: 0.35em; text-transform: lowercase;
+      color: rgba(220, 225, 255, 0.55); transition: opacity 0.8s;
+    }
+    #start.hidden { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <div id="start">click to play</div>
+  <audio id="audio" src="disco.mp3" preload="auto" loop></audio>
+  <script src="main.js"></script>
+</body>
+</html>
