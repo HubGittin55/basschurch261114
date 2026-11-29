@@ -13,13 +13,19 @@
       font: 300 14px/1 system-ui, sans-serif; letter-spacing: 0.35em; text-transform: lowercase;
       color: rgba(220, 225, 255, 0.55); transition: opacity 0.8s;
     }
-    #start.hidden { opacity: 0; pointer-events: none; }
+    #start.hidden, #label.hidden { opacity: 0; pointer-events: none; }
+    #label {
+      position: fixed; top: 4vh; left: 0; right: 0; text-align: center; pointer-events: none;
+      font: 300 12px/1 system-ui, sans-serif; letter-spacing: 0.35em; text-transform: lowercase;
+      color: rgba(220, 225, 255, 0.6); transition: opacity 0.6s;
+    }
   </style>
 </head>
 <body>
   <canvas id="gl"></canvas>
   <div id="start">click to play</div>
-  <audio id="audio" src="disco.mp3" preload="auto" loop></audio>
+  <div id="label" class="hidden"></div>
+  <audio id="audio" src="bass_church_11_2025.ogg" preload="auto" loop></audio>
   <script src="main.js"></script>
 </body>
 </html>

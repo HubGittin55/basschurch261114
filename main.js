@@ -1,4 +1,4 @@
-// disco — a spinning point-cloud globe painted with the spectrum of disco.mp3.
+// disco — a spinning point-cloud globe painted with the spectrum of bass_church_11_2025.ogg.
 //
 // How the spectrum maps onto the globe:
 //   latitude  -> frequency (bass at the equator, treble at both poles, log-scaled)
@@ -18,6 +18,19 @@ const BRUSH = 0.30;          // brush half-width (gaussian sigma), radians of lo
 const BRUSH_RATE = 7;        // how fast the brush centre converges to the live spectrum (1/s)
 const DECAY = 0.025;         // whole-history fade (1/s): ~30% left after one turn
 const F_MIN = 35, F_MAX = 16000;
+// Color ramps by intensity (vHi 0..1.3), 6 stops each. Keys 1-4 switch live.
+const PALETTES = [
+  { name: 'ember', stops: [ // indigo -> violet -> coral -> orange -> gold -> white
+    [0.30, 0.36, 0.62], [0.55, 0.36, 0.78], [0.95, 0.38, 0.48], [1.00, 0.58, 0.24], [1.00, 0.84, 0.50], [1.00, 0.97, 0.90]] },
+  { name: 'blackbody', stops: [ // cool dim -> deep red -> red-orange -> orange -> yellow -> white
+    [0.28, 0.32, 0.55], [0.62, 0.12, 0.16], [1.00, 0.30, 0.06], [1.00, 0.58, 0.14], [1.00, 0.86, 0.42], [1.00, 0.98, 0.88]] },
+  { name: 'sunset', stops: [ // dusk blue -> magenta -> pink -> peach -> cream -> white
+    [0.30, 0.40, 0.70], [0.70, 0.30, 0.72], [1.00, 0.40, 0.58], [1.00, 0.62, 0.50], [1.00, 0.86, 0.70], [1.00, 0.97, 0.94]] },
+  { name: 'original', stops: [ // the first version: cool blue -> warm white
+    [0.30, 0.36, 0.62], [0.47, 0.51, 0.68], [0.65, 0.65, 0.71], [0.83, 0.79, 0.76], [1.00, 0.93, 0.80], [1.00, 0.93, 0.80]] },
+];
+let palette = 0;
+
 // "pop": a live, springy per-band displacement that deforms the globe on transients
 const POP_BANDS = 64;
 const POP_K = 170, POP_C = 8;   // spring stiffness / damping (underdamped -> wobble)
@@ -103,7 +116,13 @@ precision highp float;
 in float vHi;
 in float vFace;
 in float vSize;
+uniform vec3 uRamp[6];
 out vec4 o;
+vec3 ramp(float x) {
+  x = clamp(x / 1.3, 0.0, 1.0) * 5.0;
+  int i = int(min(x, 4.0));
+  return mix(uRamp[i], uRamp[i + 1], smoothstep(0.0, 1.0, x - float(i)));
+}
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
   if (d > 1.0) discard;
@@ -111,9 +130,7 @@ void main() {
   float glow = pow(1.0 - d, 2.0) * 0.5;
   // tiny points: a soft core would vanish between pixel centres, so use a flat disc
   float shape = mix(1.0, core + glow, smoothstep(2.5, 6.0, vSize));
-  vec3 dim  = vec3(0.30, 0.36, 0.62);
-  vec3 lit  = vec3(1.00, 0.93, 0.80);
-  vec3 col  = mix(dim, lit, smoothstep(0.05, 0.8, vHi));
+  vec3 col  = ramp(vHi);
   float a   = (0.26 + 1.1 * vHi) * vFace * shape;
   o = vec4(col * a, 1.0);   // additive (ONE, ONE)
 }`;
@@ -260,7 +277,20 @@ function toggle() {
 }
 startEl.addEventListener('click', toggle);
 canvas.addEventListener('click', toggle);
-addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); toggle(); } });
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); toggle(); }
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= PALETTES.length) setPalette(n - 1);
+});
+const labelEl = document.getElementById('label');
+let labelTimer;
+function setPalette(i) {
+  palette = i;
+  labelEl.textContent = (i + 1) + ' · ' + PALETTES[i].name;
+  labelEl.classList.remove('hidden');
+  clearTimeout(labelTimer);
+  labelTimer = setTimeout(() => labelEl.classList.add('hidden'), 1400);
+}
 
 // ---------- motion ----------
 // R = Rz(roll) * Rx(tilt) * Ry(spin): spin about the globe's own axis, and that axis
@@ -354,6 +384,7 @@ function frame(now) {
   gl.uniform1i(pts.u.uSpec, 0);
   gl.uniformMatrix3fv(pts.u.uRot, false, colMajor(R));
   gl.uniform1fv(pts.u['uPop[0]'], popOut);
+  gl.uniform3fv(pts.u['uRamp[0]'], PALETTES[palette].stops.flat());
   gl.uniform1f(pts.u.uAspect, aspect);
   gl.uniform1f(pts.u.uScale, scale);
   gl.uniform1f(pts.u.uDpr, dpr);
